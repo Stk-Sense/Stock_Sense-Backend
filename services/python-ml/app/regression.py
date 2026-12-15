@@ -1,5 +1,6 @@
 import math
 from typing import Any
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
@@ -118,7 +119,7 @@ def run_regression(req: RegressionRequest) -> dict[str, Any]:
             feature_importance = sorted(
                 [
                     {"feature": col, "importance": round(float(imp), 4)}
-                    for col, imp in zip(feature_cols, importances)
+                    for col, imp in zip(feature_cols, importances, strict=True)
                 ],
                 key=lambda x: x["importance"],
                 reverse=True,
