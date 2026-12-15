@@ -1,5 +1,5 @@
-from collections import deque
 import random
+from collections import deque
 from typing import Any
 
 from .schemas import OrderBookImpactRequest, OrderBookSimulateRequest
@@ -131,7 +131,8 @@ class LimitOrderBook:
 
         avg_price = (notional / filled_qty) if filled_qty > 0 else 0.0
         if ref_mid > 0 and avg_price > 0:
-            slippage_bps = ((avg_price - ref_mid) / ref_mid) * 10000.0 if side == "buy" else ((ref_mid - avg_price) / ref_mid) * 10000.0
+            diff = (avg_price - ref_mid) if side == "buy" else (ref_mid - avg_price)
+            slippage_bps = (diff / ref_mid) * 10000.0
         else:
             slippage_bps = 0.0
 
