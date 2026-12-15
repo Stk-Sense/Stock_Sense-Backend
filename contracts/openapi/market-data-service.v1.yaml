@@ -79,6 +79,7 @@ paths:
         required: true
         schema:
           type: string
+          pattern: ^[A-Za-z0-9]+/[A-Za-z0-9]+(:[A-Za-z0-9]+)?$
           description: Pair symbol (e.g. BTC/USDT)
           title: Symbol
         description: Pair symbol (e.g. BTC/USDT)
@@ -147,6 +148,7 @@ paths:
         required: true
         schema:
           type: string
+          pattern: ^[A-Za-z0-9]+/[A-Za-z0-9]+(:[A-Za-z0-9]+)?$
           description: Pair symbol (e.g. BTC/USDT)
           title: Symbol
         description: Pair symbol (e.g. BTC/USDT)
@@ -404,6 +406,7 @@ components:
       properties:
         symbol:
           type: string
+          pattern: ^[A-Za-z0-9]+/[A-Za-z0-9]+(:[A-Za-z0-9]+)?$
           title: Symbol
           example: BTC/USDT
         timeframe:

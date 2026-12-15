@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for market-data-service
-FROM python:3.12-slim as builder
+FROM python:3.12-slim AS builder
 
 WORKDIR /build
 
@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -e /build/libs/common-py && \
     pip install --no-cache-dir -r /build/services/market-data-service/requirements.txt
 
-FROM python:3.12-slim as runner
+FROM python:3.12-slim AS runner
 
 WORKDIR /app
 

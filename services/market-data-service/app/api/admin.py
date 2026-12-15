@@ -44,13 +44,16 @@ def _run_background_sync(
     store = ParquetStore(settings.DATA_STORE_DIR)
     syncer = Syncer(client, store, db)
     try:
-        syncer.sync(
+        result = syncer.sync(
             symbol=symbol,
             timeframe=timeframe,
             requested_start=start_ts,
             requested_end=end_ts,
             run_id=run_id,
         )
+        if result["status"] == "CONFLICT":
+            # The syncer never touched this run, so close it or pollers would wait forever.
+            syncer.repo.update_sync_run(run_id, status="FAILED", error=result["message"])
     finally:
         client.close()
         db.close()

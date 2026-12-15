@@ -1,15 +1,15 @@
 """Configuration settings for Market Data Service."""
 
-from typing import Union
+from typing import Annotated, Union
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(
-        env_file=(".env", "../../../Stock_Sense_Infra/.env"),
+        env_file=(".env", "../../../Stock_Sense-Infra/.env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -28,8 +28,10 @@ class Settings(BaseSettings):
     ADMIN_API_KEY: str = "dev-admin-secret-key-12345"
 
     # Ingestion Scope
-    DEFAULT_SYMBOLS: list[str] = ["BTC/USDT", "ETH/USDT"]
-    DEFAULT_TIMEFRAMES: list[str] = ["1h", "1d", "15m", "4h"]
+    # NoDecode: these are comma-separated in the environment, not JSON, so the
+    # validator below must receive the raw string.
+    DEFAULT_SYMBOLS: Annotated[list[str], NoDecode] = ["BTC/USDT", "ETH/USDT"]
+    DEFAULT_TIMEFRAMES: Annotated[list[str], NoDecode] = ["1h", "1d", "15m", "4h"]
 
     # Scheduler & Execution
     ENABLE_SCHEDULER: bool = True

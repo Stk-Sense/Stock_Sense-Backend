@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stocksense-strategy-dsl"
+version = "0.1.0"
+description = "Indicator catalog, JSON rule DSL and compiler to the StockSense backtest engine"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6.0",
+    "stocksense-engine>=0.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["strategy_dsl*"]

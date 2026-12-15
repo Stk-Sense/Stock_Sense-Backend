@@ -1,0 +1,26 @@
+line-length = 120
+target-version = "py311"
+# Code written before linting was adopted is excluded so that lint fixes don't churn it. Remove
+# these entries one package at a time, in a dedicated PR.
+extend-exclude = [
+    ".venv",
+    "libs/engine",
+    "services/market-data-service",
+    "libs/common-py/common/errors.py",
+    "libs/common-py/common/logging.py",
+    "libs/common-py/common/middleware.py",
+    "libs/common-py/common/__init__.py",
+]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+    "UP006", "UP035", "UP045", "UP007",  # Optional[...] and typing generics are used throughout
+    "B008",                              # FastAPI's Depends() in argument defaults is idiomatic
+]
+
+[lint.per-file-ignores]
+"services/*/tests/conftest.py" = ["E402"]  # environment must be set before importing the app
+
+[lint.isort]
+known-first-party = ["app", "common", "engine", "strategy_dsl"]

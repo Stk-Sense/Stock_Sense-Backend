@@ -11,6 +11,7 @@ from engine.metrics.returns import cagr_pct, total_return_pct
 from engine.metrics.risk import (
     annualized_volatility_pct,
     calmar_ratio,
+    periods_per_year,
     sharpe_ratio,
     sortino_ratio,
 )
@@ -86,9 +87,10 @@ class VectorizedEngine:
 
         tot_return = total_return_pct(self.initial_cash, float(equity_series.iloc[-1]))
         cagr = cagr_pct(self.initial_cash, float(equity_series.iloc[-1]), total_days)
-        vol = annualized_volatility_pct(net_returns)
-        sharpe = sharpe_ratio(net_returns)
-        sortino = sortino_ratio(net_returns)
+        bars_per_year = periods_per_year(timeframe)
+        vol = annualized_volatility_pct(net_returns, periods_per_year=bars_per_year)
+        sharpe = sharpe_ratio(net_returns, periods_per_year=bars_per_year)
+        sortino = sortino_ratio(net_returns, periods_per_year=bars_per_year)
         max_dd, max_dd_dollar, max_dd_dur, underwater = calculate_drawdown_metrics(equity_series)
         calmar = calmar_ratio(cagr, max_dd)
 
