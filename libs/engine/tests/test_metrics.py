@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 from engine.metrics.drawdown import calculate_drawdown_metrics
 from engine.metrics.returns import cagr_pct, total_return_pct
 from engine.metrics.risk import (
@@ -76,3 +77,49 @@ def test_trade_statistics():
     assert stats["payoff_ratio"] == 2.5
     # Expectancy = (0.5 * 50) - (0.5 * 20) = 25 - 10 = 15.0
     assert stats["expectancy"] == 15.0
+
+
+def test_periods_per_year_follows_timeframe():
+    from engine.metrics.risk import periods_per_year
+
+    assert periods_per_year("1h") == pytest.approx(8766.0)
+    assert periods_per_year("1d") == pytest.approx(365.25)
+    assert periods_per_year("15m") == pytest.approx(35064.0)
+    with pytest.raises(ValueError):
+        periods_per_year("hourly")
+
+
+def test_event_driven_ratios_are_annualized_for_the_feed_timeframe(synthetic_bars):
+    """The same bars labelled 1d instead of 1h must annualize by sqrt(24) less."""
+    from engine.backtest.event_driven import EventDrivenEngine
+    from engine.data.memory_feed import MemoryDataFeed
+    from engine.strategy.base import Strategy
+
+    class BuyOnce(Strategy):
+        def on_bar(self, bar):
+            if not self.get_position(bar.symbol).is_open:
+                self.buy(symbol=bar.symbol, quantity=1.0)
+
+    def run(timeframe):
+        feed = MemoryDataFeed(synthetic_bars, symbol="BTC/USDT", timeframe=timeframe)
+        return EventDrivenEngine(data_feed=feed, strategy=BuyOnce()).run()
+
+    hourly, daily = run("1h"), run("1d")
+    assert hourly.sharpe_ratio != 0
+    assert hourly.sharpe_ratio / daily.sharpe_ratio == pytest.approx(24**0.5)
+
+
+def test_report_serializes_undefined_ratios_as_null():
+    import json
+
+    from engine.metrics.report import BacktestReport
+
+    report = BacktestReport(
+        strategy_name="s", symbol="BTC/USDT", timeframe="1h", initial_cash=100.0, final_equity=110.0,
+        total_return_pct=10.0, cagr_pct=10.0, annualized_volatility_pct=1.0, sharpe_ratio=1.0,
+        sortino_ratio=float("inf"), calmar_ratio=float("inf"), max_drawdown_pct=0.0,
+        max_drawdown_duration_bars=0, trade_statistics={}, total_bars=1, start_timestamp=0,
+        end_timestamp=0, equity_curve=[], trades=[],
+    )
+    parsed = json.loads(report.to_json(), parse_constant=lambda c: pytest.fail(f"non-JSON constant {c}"))
+    assert parsed["summary"]["sortino_ratio"] is None

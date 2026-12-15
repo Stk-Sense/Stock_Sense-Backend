@@ -53,17 +53,9 @@ class ParquetDataFeed(DataFeed):
             self._df = pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
             return self._df
 
-        tables = []
-        for p_file in parquet_files:
-            try:
-                tbl = pq.read_table(p_file)
-                tables.append(tbl)
-            except Exception:
-                pass
-
-        if not tables:
-            self._df = pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
-            return self._df
+        # An unreadable partition must fail the run: skipping it would silently
+        # backtest across a missing year of data.
+        tables = [pq.read_table(p_file) for p_file in parquet_files]
 
         import pyarrow as pa
         combined = pa.concat_tables(tables)

@@ -12,6 +12,7 @@ from engine.metrics.returns import cagr_pct, period_returns, total_return_pct
 from engine.metrics.risk import (
     annualized_volatility_pct,
     calmar_ratio,
+    periods_per_year,
     sharpe_ratio,
     sortino_ratio,
 )
@@ -218,9 +219,10 @@ class EventDrivenEngine:
 
         tot_return = total_return_pct(self.account.initial_cash, self.account.equity)
         cagr = cagr_pct(self.account.initial_cash, self.account.equity, total_days)
-        vol = annualized_volatility_pct(ret_series)
-        sharpe = sharpe_ratio(ret_series)
-        sortino = sortino_ratio(ret_series)
+        bars_per_year = periods_per_year(self.data_feed.timeframe)
+        vol = annualized_volatility_pct(ret_series, periods_per_year=bars_per_year)
+        sharpe = sharpe_ratio(ret_series, periods_per_year=bars_per_year)
+        sortino = sortino_ratio(ret_series, periods_per_year=bars_per_year)
         max_dd, max_dd_dollar, max_dd_dur, underwater = calculate_drawdown_metrics(equity_series)
         calmar = calmar_ratio(cagr, max_dd)
 

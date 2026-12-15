@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.ingest.timeframes import tf_to_ms
 from app.models.db import get_db
-from app.schemas.market import DataStatusResponse
+from app.schemas.market import SYMBOL_PATTERN, DataStatusResponse
 from app.store.parquet_store import ParquetStore
 from app.store.sync_repo import SyncRepository
 from common.errors import AppError, ErrorCode
@@ -16,7 +16,7 @@ router = APIRouter(tags=["Market Catalog"])
 
 @router.get("/data-status", response_model=DataStatusResponse)
 def get_data_status(
-    symbol: str = Query(..., description="Pair symbol (e.g. BTC/USDT)"),
+    symbol: str = Query(..., pattern=SYMBOL_PATTERN, description="Pair symbol (e.g. BTC/USDT)"),
     timeframe: str = Query(..., description="Candle timeframe (e.g. 1h, 1d)"),
     db: Session = Depends(get_db),
 ) -> DataStatusResponse:

@@ -55,15 +55,17 @@ class Syncer:
             logger.warning(msg)
             return {"status": "CONFLICT", "message": msg, "candles_added": 0, "gaps_found": 0}
 
-        # 2. Record sync run
-        run = self.repo.create_sync_run(
-            exchange=exchange,
-            symbol=symbol,
-            timeframe=timeframe,
-            requested_start=requested_start,
-            requested_end=requested_end,
-            run_id=run_id,
-        )
+        # 2. Record sync run, reusing the row if the admin API already created it for pollers
+        run = self.repo.get_sync_run(run_id) if run_id is not None else None
+        if run is None:
+            run = self.repo.create_sync_run(
+                exchange=exchange,
+                symbol=symbol,
+                timeframe=timeframe,
+                requested_start=requested_start,
+                requested_end=requested_end,
+                run_id=run_id,
+            )
 
         total_candles_added = 0
         total_gaps_found = 0

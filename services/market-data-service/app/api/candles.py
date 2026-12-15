@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, status
 
 from app.config import settings
 from app.ingest.timeframes import tf_to_ms
-from app.schemas.market import ColumnarCandlesResponse
+from app.schemas.market import SYMBOL_PATTERN, ColumnarCandlesResponse
 from app.store.parquet_store import ParquetStore
 from common.errors import AppError, ErrorCode
 
@@ -14,7 +14,7 @@ router = APIRouter(tags=["Market Data"])
 
 @router.get("/candles", response_model=ColumnarCandlesResponse)
 def get_candles(
-    symbol: str = Query(..., description="Pair symbol (e.g. BTC/USDT)"),
+    symbol: str = Query(..., pattern=SYMBOL_PATTERN, description="Pair symbol (e.g. BTC/USDT)"),
     timeframe: str = Query(..., description="Candle timeframe (e.g. 1h, 1d)"),
     start: Optional[int] = Query(None, description="Start timestamp in epoch milliseconds (inclusive)"),
     end: Optional[int] = Query(None, description="End timestamp in epoch milliseconds (exclusive)"),

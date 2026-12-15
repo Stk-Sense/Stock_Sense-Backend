@@ -1,0 +1,506 @@
+openapi: 3.1.0
+info:
+  title: StockSense Backtest Service
+  description: Asynchronous backtest job submission, execution and reporting
+  version: 1.0.0
+paths:
+  /v1/health:
+    get:
+      tags:
+      - Health & Observability
+      summary: Liveness
+      operationId: liveness_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Liveness V1 Health Get
+  /v1/ready:
+    get:
+      tags:
+      - Health & Observability
+      summary: Readiness
+      operationId: readiness_v1_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Readiness V1 Ready Get
+  /v1/metrics:
+    get:
+      tags:
+      - Health & Observability
+      summary: Metrics
+      operationId: metrics_v1_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /v1/backtests:
+    post:
+      tags:
+      - Backtests
+      summary: Submit Backtest
+      description: Queue a backtest. The strategy version is snapshotted now, so later
+        edits cannot change it.
+      operationId: submit_backtest_v1_backtests_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BacktestCreate'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BacktestDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Backtests
+      summary: List Backtests
+      operationId: list_backtests_v1_backtests_get
+      parameters:
+      - name: strategy_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Strategy Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BacktestList'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/backtests/{run_id}:
+    get:
+      tags:
+      - Backtests
+      summary: Get Backtest
+      operationId: get_backtest_v1_backtests__run_id__get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BacktestDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    BacktestCreate:
+      properties:
+        strategy_id:
+          type: string
+          format: uuid
+          title: Strategy Id
+        strategy_version:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Strategy Version
+          description: Defaults to the latest version
+        symbol:
+          type: string
+          maxLength: 32
+          minLength: 3
+          title: Symbol
+          example: BTC/USDT
+        timeframe:
+          type: string
+          title: Timeframe
+          example: 1h
+        start_ts:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Start Ts
+          description: Inclusive, epoch milliseconds
+        end_ts:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: End Ts
+          description: Exclusive, epoch milliseconds
+        initial_cash:
+          type: number
+          maximum: 1000000000000.0
+          exclusiveMinimum: 0.0
+          title: Initial Cash
+          default: 100000.0
+        maker_fee_bps:
+          type: number
+          maximum: 1000.0
+          minimum: 0.0
+          title: Maker Fee Bps
+          default: 2.0
+        taker_fee_bps:
+          type: number
+          maximum: 1000.0
+          minimum: 0.0
+          title: Taker Fee Bps
+          default: 4.0
+        slippage_bps:
+          type: number
+          maximum: 1000.0
+          minimum: 0.0
+          title: Slippage Bps
+          default: 5.0
+      type: object
+      required:
+      - strategy_id
+      - symbol
+      - timeframe
+      title: BacktestCreate
+    BacktestDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        strategy_id:
+          type: string
+          format: uuid
+          title: Strategy Id
+        strategy_version:
+          type: integer
+          title: Strategy Version
+        strategy_name:
+          type: string
+          title: Strategy Name
+        exchange:
+          type: string
+          title: Exchange
+        symbol:
+          type: string
+          title: Symbol
+        timeframe:
+          type: string
+          title: Timeframe
+        start_ts:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Start Ts
+        end_ts:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: End Ts
+        initial_cash:
+          type: number
+          title: Initial Cash
+        maker_fee_bps:
+          type: number
+          title: Maker Fee Bps
+        taker_fee_bps:
+          type: number
+          title: Taker Fee Bps
+        slippage_bps:
+          type: number
+          title: Slippage Bps
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
+          title: Status
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        summary:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Summary
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+        definition:
+          additionalProperties: true
+          type: object
+          title: Definition
+        trade_statistics:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Trade Statistics
+        equity_curve:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Equity Curve
+        trades:
+          anyOf:
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          - type: 'null'
+          title: Trades
+      type: object
+      required:
+      - id
+      - strategy_id
+      - strategy_version
+      - strategy_name
+      - exchange
+      - symbol
+      - timeframe
+      - start_ts
+      - end_ts
+      - initial_cash
+      - maker_fee_bps
+      - taker_fee_bps
+      - slippage_bps
+      - status
+      - error
+      - summary
+      - created_at
+      - started_at
+      - finished_at
+      - definition
+      - trade_statistics
+      - equity_curve
+      - trades
+      title: BacktestDetail
+    BacktestList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/BacktestOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: BacktestList
+    BacktestOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        strategy_id:
+          type: string
+          format: uuid
+          title: Strategy Id
+        strategy_version:
+          type: integer
+          title: Strategy Version
+        strategy_name:
+          type: string
+          title: Strategy Name
+        exchange:
+          type: string
+          title: Exchange
+        symbol:
+          type: string
+          title: Symbol
+        timeframe:
+          type: string
+          title: Timeframe
+        start_ts:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Start Ts
+        end_ts:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: End Ts
+        initial_cash:
+          type: number
+          title: Initial Cash
+        maker_fee_bps:
+          type: number
+          title: Maker Fee Bps
+        taker_fee_bps:
+          type: number
+          title: Taker Fee Bps
+        slippage_bps:
+          type: number
+          title: Slippage Bps
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
+          title: Status
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        summary:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Summary
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+      type: object
+      required:
+      - id
+      - strategy_id
+      - strategy_version
+      - strategy_name
+      - exchange
+      - symbol
+      - timeframe
+      - start_ts
+      - end_ts
+      - initial_cash
+      - maker_fee_bps
+      - taker_fee_bps
+      - slippage_bps
+      - status
+      - error
+      - summary
+      - created_at
+      - started_at
+      - finished_at
+      title: BacktestOut
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

@@ -1,7 +1,24 @@
 """Risk and risk-adjusted return ratio calculations."""
 
+import re
+
 import numpy as np
 import pandas as pd
+
+_TIMEFRAME_MS = {"m": 60_000, "h": 3_600_000, "d": 86_400_000, "w": 604_800_000}
+_MS_PER_YEAR = 365.25 * 86_400_000
+
+
+def periods_per_year(timeframe: str) -> float:
+    """Number of bars per year for a timeframe such as ``15m``, ``4h`` or ``1d``.
+
+    Annualising with the wrong bar frequency scales Sharpe, Sortino and volatility
+    by the square root of the error, so engines must derive this from their feed.
+    """
+    match = re.fullmatch(r"(\d+)([mhdw])", timeframe)
+    if match is None or int(match.group(1)) == 0:
+        raise ValueError(f"Unsupported timeframe: {timeframe!r}")
+    return _MS_PER_YEAR / (int(match.group(1)) * _TIMEFRAME_MS[match.group(2)])
 
 
 def annualized_volatility_pct(returns: pd.Series, periods_per_year: float = 365.25 * 24) -> float:

@@ -128,3 +128,73 @@ def test_admin_sync_authentication_and_status(client, monkeypatch):
     )
     assert notFound_resp.status_code == 404
     assert notFound_resp.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_background_sync_closes_the_run_when_a_sync_is_already_running(test_db_session, temp_data_dir, monkeypatch):
+    """A run that loses the sync lock must end FAILED, not stay QUEUED for pollers forever."""
+    import uuid
+
+    from app.api import admin
+    from app.store.sync_repo import SyncRepository
+
+    repo = SyncRepository(test_db_session)
+    run_id = uuid.uuid4()
+    repo.create_sync_run(exchange="test", symbol="BTC/USDT", timeframe="1h", run_id=run_id)
+    monkeypatch.setattr(repo, "acquire_advisory_lock", lambda *_: False)
+
+    class _Client:
+        exchange_id = "test"
+
+        def __init__(self, *_):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(admin, "CCXTExchangeClient", _Client)
+    monkeypatch.setattr(admin, "SessionLocal", lambda: test_db_session)
+    monkeypatch.setattr(admin, "SyncRepository", lambda _: repo, raising=False)
+    monkeypatch.setattr("app.ingest.syncer.SyncRepository", lambda _: repo)
+    monkeypatch.setattr(test_db_session, "close", lambda: None)
+
+    admin._run_background_sync("test", "BTC/USDT", "1h", None, None, run_id)
+
+    run = repo.get_sync_run(run_id)
+    assert run.status == "FAILED"
+    assert "already running" in run.error
+
+
+def test_background_sync_completes_the_run_created_by_the_endpoint(test_db_session, temp_data_dir, monkeypatch):
+    """The admin endpoint pre-creates the run row; the syncer must reuse it, not insert it again."""
+    import uuid
+
+    from app.api import admin
+    from app.exchange.fake_client import FakeExchangeClient
+    from app.store.sync_repo import SyncRepository
+
+    client = FakeExchangeClient("test")
+    client.close = lambda: None
+    monkeypatch.setattr(admin, "CCXTExchangeClient", lambda _: client)
+    monkeypatch.setattr(admin, "SessionLocal", lambda: test_db_session)
+    monkeypatch.setattr(test_db_session, "close", lambda: None)
+
+    repo = SyncRepository(test_db_session)
+    run_id = uuid.uuid4()
+    repo.create_sync_run(exchange="test", symbol="BTC/USDT", timeframe="1h", run_id=run_id)
+
+    admin._run_background_sync("test", "BTC/USDT", "1h", None, None, run_id)
+
+    assert repo.get_sync_run(run_id).status == "DONE"
+
+
+def test_path_characters_in_symbols_are_rejected(client):
+    """Symbols become data lake directory names."""
+    for symbol in ("../../../etc", "BTC/../USDT", "BTC"):
+        assert client.get("/v1/candles", params={"symbol": symbol, "timeframe": "1h"}).status_code == 422
+        assert client.get("/v1/data-status", params={"symbol": symbol, "timeframe": "1h"}).status_code == 422
+        response = client.post(
+            "/v1/admin/sync",
+            json={"symbol": symbol, "timeframe": "1h"},
+            headers={"X-API-Key": settings.ADMIN_API_KEY},
+        )
+        assert response.status_code == 422

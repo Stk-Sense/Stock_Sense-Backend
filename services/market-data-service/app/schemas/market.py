@@ -6,6 +6,11 @@ from typing import Any, Optional, Union
 from pydantic import BaseModel, Field
 
 
+# Symbols become data lake directory names, so path characters must never get through.
+# The optional suffix is CCXT's settlement currency, as in BTC/USDT:USDT.
+SYMBOL_PATTERN = r"^[A-Za-z0-9]+/[A-Za-z0-9]+(:[A-Za-z0-9]+)?$"
+
+
 class SymbolCoverage(BaseModel):
     symbol: str
     timeframes: list[str]
@@ -40,7 +45,7 @@ class DataStatusResponse(BaseModel):
 
 
 class SyncRequest(BaseModel):
-    symbol: str = Field(..., json_schema_extra={"example": "BTC/USDT"})
+    symbol: str = Field(..., pattern=SYMBOL_PATTERN, json_schema_extra={"example": "BTC/USDT"})
     timeframe: str = Field(..., json_schema_extra={"example": "1h"})
     start_ts: Optional[int] = Field(None, description="Starting epoch timestamp in milliseconds")
     end_ts: Optional[int] = Field(None, description="Ending epoch timestamp in milliseconds")

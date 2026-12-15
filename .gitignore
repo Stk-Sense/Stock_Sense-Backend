@@ -46,3 +46,12 @@ htmlcov/
 data_store/
 *.parquet
 *.parquet.tmp.*
+
+# Linting
+.ruff_cache/
+
+# Node / Express / Env
+node_modules/
+dist/
+.env
+services/express-api/data/

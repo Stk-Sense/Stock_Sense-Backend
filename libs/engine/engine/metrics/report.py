@@ -1,9 +1,15 @@
 """Aggregated backtest report and serialization."""
 
 import json
-from dataclasses import asdict, dataclass
+import math
+from dataclasses import dataclass
 from typing import Any, Optional
 import pandas as pd
+
+
+def _finite_round(value: float, digits: int = 2) -> Optional[float]:
+    """Round a metric, mapping undefined values (inf/NaN) to None so the report stays valid JSON."""
+    return round(value, digits) if math.isfinite(value) else None
 
 
 @dataclass
@@ -37,15 +43,15 @@ class BacktestReport:
                 "strategy_name": self.strategy_name,
                 "symbol": self.symbol,
                 "timeframe": self.timeframe,
-                "initial_cash": round(self.initial_cash, 2),
-                "final_equity": round(self.final_equity, 2),
-                "total_return_pct": round(self.total_return_pct, 2),
-                "cagr_pct": round(self.cagr_pct, 2),
-                "annualized_volatility_pct": round(self.annualized_volatility_pct, 2),
-                "sharpe_ratio": round(self.sharpe_ratio, 2),
-                "sortino_ratio": round(self.sortino_ratio, 2),
-                "calmar_ratio": round(self.calmar_ratio, 2),
-                "max_drawdown_pct": round(self.max_drawdown_pct, 2),
+                "initial_cash": _finite_round(self.initial_cash),
+                "final_equity": _finite_round(self.final_equity),
+                "total_return_pct": _finite_round(self.total_return_pct),
+                "cagr_pct": _finite_round(self.cagr_pct),
+                "annualized_volatility_pct": _finite_round(self.annualized_volatility_pct),
+                "sharpe_ratio": _finite_round(self.sharpe_ratio),
+                "sortino_ratio": _finite_round(self.sortino_ratio),
+                "calmar_ratio": _finite_round(self.calmar_ratio),
+                "max_drawdown_pct": _finite_round(self.max_drawdown_pct),
                 "max_drawdown_duration_bars": self.max_drawdown_duration_bars,
                 "total_bars": self.total_bars,
                 "start_timestamp": self.start_timestamp,

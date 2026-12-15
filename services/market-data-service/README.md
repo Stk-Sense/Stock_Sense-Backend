@@ -61,7 +61,7 @@ All settings are configured via environment variables (or `.env` file):
 To add a new cryptocurrency pair (e.g., `SOL/USDT`):
 
 1. **Option A: Via Environment Variable**  
-   Update `DEFAULT_SYMBOLS` in `Stock_Sense_Infra/.env`:
+   Update `DEFAULT_SYMBOLS` in `Stock_Sense-Infra/.env`:
    ```bash
    DEFAULT_SYMBOLS=BTC/USDT,ETH/USDT,SOL/USDT
    ```
@@ -82,7 +82,7 @@ To add a new cryptocurrency pair (e.g., `SOL/USDT`):
 
 The service uses an abstract `ExchangeClient` interface. To switch the underlying exchange:
 
-1. Update `EXCHANGE_ID` in `Stock_Sense_Infra/.env`:
+1. Update `EXCHANGE_ID` in `Stock_Sense-Infra/.env`:
    ```bash
    EXCHANGE_ID=bybit
    # or EXCHANGE_ID=kraken
@@ -96,7 +96,7 @@ The service uses an abstract `ExchangeClient` interface. To switch the underlyin
 
 ### 1. Using Python Virtual Environment
 ```bash
-cd Stock_Sense_Backend
+cd Stock_Sense-Backend
 source .venv/bin/activate
 export PYTHONPATH=services/market-data-service:libs/common-py
 uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
@@ -104,13 +104,13 @@ uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
 
 ### 2. Running Test Suite
 ```bash
-cd Stock_Sense_Backend
+cd Stock_Sense-Backend
 PYTHONPATH=services/market-data-service:libs/common-py .venv/bin/pytest services/market-data-service/tests -v
 ```
 
 ### 3. Using Docker Compose
 ```bash
-cd Stock_Sense_Infra
+cd Stock_Sense-Infra
 docker compose up -d
 ```
 Check health:
